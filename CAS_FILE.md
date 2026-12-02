@@ -131,15 +131,54 @@ The first section is always the 40 byte header.
 |    6     | Base-N                |
 |    7     | Draw Statistics Graph |
 
-  Header is followed by variable size section containing the editor file data.
   File name is end-padded with 0xFF bytes.
+  Header is followed by variable size section, containing the editor file data.
   Data is terminated by one 0xFF byte, SIZE value includes the starting ':' and
   checksum byte.
 
 ---
 
-| : | F | N |0x00|MSB|LSB|MODE|0x00|NAM1| ... |NAM12|0xFF| ..... |CHKSUM|
-|---|---|---|----|---|---|----|----|----|-----|-----|----|-------|------|
+| : | E | P |0x00|MSB|LSB|MODE|0x00|NAM1| ... |NAM12|PWD1| ... |PWD12|0xFF| ... |CHKSUM|
+|---|---|---|----|---|---|----|----|----|-----|-----|----|-----|-----|----|-----|------|
+
+**EP** - Password-protected Editor file
+
+|Known to be supported on|
+|------------------------|
+|fx-8700GB, fx-8800GB    |
+
+| offset | value                   |
+|--------|-------------------------|
+|  3     | 0x00                    |
+|  4     | MSB of the payload SIZE |
+|  5     | LSB of the payload SIZE |
+|  6     | MODE bits               |
+|  7     | 0x00                    |
+|  8-19  | Editor file name        |
+|        | padded with 0xFF bytes  |
+| 20-31  | Editor file password    |
+|        | padded with 0xFF bytes  |
+
+| Mode bit | Meaning               |
+|----------|-----------------------|
+|    0     | Unknown               |
+|    1     | Statistics data       |
+|    2     | Matrix mode           |
+|    3     | Unknown               |
+|    4     | Standard deviation    |
+|    5     | Linear regression     |
+|    6     | Base-N                |
+|    7     | Draw Statistics Graph |
+
+  File name and the password are end-padded with 0xFF bytes.
+  Header is followed by variable size section, containing the editor file data.
+  Data is terminated by one 0xFF byte, SIZE value includes the starting ':' and
+  checksum byte.
+
+---
+
+| : | F | N |0x00|MSB|LSB|MODE|0x00|NAM1| ... |NAM12|0xFF| ... |CHKSUM|
+|---|---|---|----|---|---|----|----|----|-----|-----|----|-----|------|
 
 **FN** - All editor files
 
