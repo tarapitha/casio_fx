@@ -592,9 +592,23 @@ int parse_header( Casio_FX *c )
       c->size = (uint16_t)( ( size_msb << 8 ) | size_lsb );
       c->mode = c->data[ 5+1 ];
       strncpy( (char *)(c->file_name ), (char *)( c->data + 6+1 ), 12 );
-      for( int i = 0; i < 13; i++ )
+      for( int i = 0; i < 12; i++ )
 	if( c->file_name[ i ] == 0xFF )
 	  c->file_name[ i ] = 0x00;
+      break;
+
+    case EP:	// Password-protected Editor file
+      size_msb = c->data[ 3+1 ];
+      size_lsb = c->data[ 4+1 ];
+      c->size = (uint16_t)( ( size_msb << 8 ) | size_lsb );
+      c->mode = c->data[ 5+1 ];
+      strncpy( (char *)(c->file_name ), (char *)( c->data + 6+1 ), 12 );
+      strncpy( (char *)(c->file_pwd ), (char *)( c->data + 18+1 ), 12 );
+      for( int i = 0; i < 12; i++ )
+      {
+	if( c->file_name[ i ] == 0xFF ) c->file_name[ i ] = 0x00;
+	if( c->file_pwd[ i ] == 0xFF ) c->file_pwd[ i ] = 0x00;
+      }
       break;
 
     case FN:	// All files
@@ -603,9 +617,24 @@ int parse_header( Casio_FX *c )
       c->size = (uint16_t)( ( size_msb << 8 ) | size_lsb );
       c->mode = c->data[ 5+1 ];
       strncpy( (char *)(c->file_name ), (char *)( c->data + 6+1 ), 12 );
-      for( int i = 0; i < 13; i++ )
+      for( int i = 0; i < 12; i++ )
 	if( c->file_name[ i ] == 0xFF )
 	  c->file_name[ i ] = 0x00;
+      c->all_files = true;
+      break;
+
+    case FP:	// All files PAssword-protected
+      size_msb = c->data[ 3+1 ];
+      size_lsb = c->data[ 4+1 ];
+      c->size = (uint16_t)( ( size_msb << 8 ) | size_lsb );
+      c->mode = c->data[ 5+1 ];
+      strncpy( (char *)(c->file_name ), (char *)( c->data + 6+1 ), 12 );
+      strncpy( (char *)(c->file_pwd ), (char *)( c->data + 18+1 ), 12 );
+      for( int i = 0; i < 12; i++ )
+      {
+	if( c->file_name[ i ] == 0xFF ) c->file_name[ i ] = 0x00;
+	if( c->file_pwd[ i ] == 0xFF ) c->file_pwd[ i ] = 0x00;
+      }
       c->all_files = true;
       break;
 

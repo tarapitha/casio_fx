@@ -77,7 +77,9 @@ Action casio_fx_on_byte( Casio_FX *c, uint8_t b )
 	    case G1:	// One graphics function
 	    case P1:	// One program
 	    case EN:	// Editor file
+	    case EP:	// Password-protected Editor file
 	    case FN:	// All files
+	    case FP:	// All files Password-protected
 	      c->st = ST_WAIT_SECTION_DATA_RESPONSE;
 	      return send_buf( c->size );
 

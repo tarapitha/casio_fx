@@ -45,7 +45,9 @@ Parse_action casio_fx_parse_frame( Casio_FX *c )
 	case G1:	// One graphics function
 	case P1:	// One program
 	case EN:	// Editor file
+	case EP:	// Password-protected Editor file
 	case FN:	// All editor files
+	case FP:	// All editor files Password-protected
 	  c->st = ST_READ_SECTION;
 	  return parse_none();
 

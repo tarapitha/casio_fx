@@ -49,7 +49,9 @@ Action casio_fx_on_byte( Casio_FX *c, uint8_t b )
       {
 	case SYN:
 	  c->st		  = ST_WAIT_HDR;
-	  c->limit_s	  = SHORTWAIT;
+	  // Staying on initial long timeout is hack, because of the bug in fx-8700GB,
+	  // concerning the batch-sending of the password-protected files
+	  // c->limit_s	  = SHORTWAIT;
 	  c->data	  = c->buf;
 	  c->data_i	  = 0;
 	  c->do_overwrite = false;
@@ -986,14 +988,17 @@ static Action magic_decision( Casio_FX *c )
   {
     case DD:	// Screendump
       c->st = ST_WAIT_SCRNDMP;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case AL:	// All calculator objects
       c->st = ST_WAIT_HDR;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case BU:
       c->st = ST_WAIT_BACKUP_DATA;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case AD:	// All variables
@@ -1001,18 +1006,22 @@ static Action magic_decision( Casio_FX *c )
     case DM:	// Defined memory variables
       c->st = ST_WAIT_VARIABLES_DATA;
       c->variables_i = 0;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case G1:	// One graph function memory
       c->st = ST_WAIT_GRAPHFUNC_DATA;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case GA:	// All graph function memory
       c->st = ST_WAIT_ALLGRAPHFUNC_DATA;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case GF:	// Graphic zoom factor definition
       c->st = ST_WAIT_FACTOR_DATA;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case PD:	// Polynomial equation
@@ -1020,24 +1029,29 @@ static Action magic_decision( Casio_FX *c )
 	c->st = ST_WAIT_RANGE_DATA;
       else
 	c->st = c->all_data ? ST_WAIT_HDR : ST_DONE;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case GR:	// Graphic range definition
       c->st = ST_WAIT_RANGE_DATA;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case F1:	// One function memory
       c->st = ST_WAIT_FUNCMEM_DATA;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case F6:	// All function memories
       c->st = ST_WAIT_ALLFUNCMEM_DATA;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case SD:	// Linear multivariable
     case M1:	// One matrix
       c->st = ST_WAIT_MATRIX_DATA;
       c->matrix_i = 0;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case MA:	// All matrices
@@ -1048,40 +1062,50 @@ static Action magic_decision( Casio_FX *c )
       }
       else
         c->st = ST_WAIT_HDR;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case P1:	// One program
       c->st = ST_WAIT_PRG_DATA;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case PZ:	// All programs
       c->st = ST_WAIT_ALLPRG_DIRECTORY;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case EN:	// One file
+    case EP:	// One Password-protected file
       c->st = ST_WAIT_FLE_DATA;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case FN:	// All files
+    case FP:	// Password-protected All files
       c->st = ST_WAIT_ALLFLE_DATA;
       break;
 
     case SR:	// Regression analysis
       c->st = ST_WAIT_REGRESSION_DATA;
       c->regression_i = 0;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case SS:	// Single-variable statistics
       c->st = ST_WAIT_STAT_DATA;
       c->sd_i = 0;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case ETB1:	// End of Transmission Block for some set of data types
       c->st = c->all_data ? ST_WAIT_HDR : ST_DONE;
+      c->limit_s  = SHORTWAIT;
       break;
 
     case ETB2:	// End of Transmission Block for all data
       c->st = ST_DONE;
+      c->limit_s  = SHORTWAIT;
       break;
 
     default:
@@ -1215,9 +1239,23 @@ static int parse_header( Casio_FX *c )
       c->size = (uint16_t)( ( size_msb << 8 ) | size_lsb );
       c->mode = c->data[ 5+1 ];
       strncpy( (char *)(c->file_name ), (char *)( c->data + 6+1 ), 12 );
-      for( int i = 0; i < 13; i++ )
+      for( int i = 0; i < 12; i++ )
         if( c->file_name[ i ] == 0xFF )
           c->file_name[ i ] = 0x00;
+      break;
+
+    case EP:	// Password-protected Editor file
+      size_msb = c->data[ 3+1 ];
+      size_lsb = c->data[ 4+1 ];
+      c->size = (uint16_t)( ( size_msb << 8 ) | size_lsb );
+      c->mode = c->data[ 5+1 ];
+      strncpy( (char *)(c->file_name ), (char *)( c->data + 6+1 ), 12 );
+      strncpy( (char *)(c->file_pwd ), (char *)( c->data + 18+1 ), 12 );
+      for( int i = 0; i < 12; i++ )
+      {
+        if( c->file_name[ i ] == 0xFF ) c->file_name[ i ] = 0x00;
+        if( c->file_pwd[ i ] == 0xFF ) c->file_pwd[ i ] = 0x00;
+      }
       break;
 
     case FN:	// All files
@@ -1226,9 +1264,24 @@ static int parse_header( Casio_FX *c )
       c->size = (uint16_t)( ( size_msb << 8 ) | size_lsb );
       c->mode = c->data[ 5+1 ];
       strncpy( (char *)(c->file_name ), (char *)( c->data + 6+1 ), 12 );
-      for( int i = 0; i < 13; i++ )
+      for( int i = 0; i < 12; i++ )
         if( c->file_name[ i ] == 0xFF )
           c->file_name[ i ] = 0x00;
+      c->all_files = true;
+      break;
+
+    case FP:	// Password-protected All files
+      size_msb = c->data[ 3+1 ];
+      size_lsb = c->data[ 4+1 ];
+      c->size = (uint16_t)( ( size_msb << 8 ) | size_lsb );
+      c->mode = c->data[ 5+1 ];
+      strncpy( (char *)(c->file_name ), (char *)( c->data + 6+1 ), 12 );
+      strncpy( (char *)(c->file_pwd ), (char *)( c->data + 18+1 ), 12 );
+      for( int i = 0; i < 12; i++ )
+      {
+        if( c->file_name[ i ] == 0xFF ) c->file_name[ i ] = 0x00;
+        if( c->file_pwd[ i ] == 0xFF ) c->file_pwd[ i ] = 0x00;
+      }
       c->all_files = true;
       break;
 

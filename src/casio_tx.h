@@ -39,9 +39,11 @@ enum signals
   X(DD)	/* Screendump			 */ \
   X(DM)	/* Defined variables memory 	 */ \
   X(EN) /* One File			 */ \
+  X(EP) /* One Password-protected File	 */ \
   X(F1)	/* One function memory		 */ \
   X(F6)	/* All function memories	 */ \
   X(FN) /* All Files			 */ \
+  X(FP) /* Password-protected All Files	 */ \
   X(G1)	/* One graph function		 */ \
   X(GA)	/* All graph functions		 */ \
   X(GF)	/* Graphic zoom factor		 */ \
@@ -174,6 +176,7 @@ typedef struct
   uint16_t	variables_i;
   uint8_t	polynomial_degree;
   uint8_t	file_name[ 13 ];
+  uint8_t	file_pwd[ 13 ];
 
   bool		all_data;
   bool		all_files;
